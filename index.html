@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โปรแกรมคำนวณสารน้ำ | Sikhiu Hospital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap');
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #f0fdf4; /* สีเขียวอ่อน สบายตาแบบการแพทย์ */
+        }
+        .hide { display: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <main class="container mx-auto max-w-3xl px-4 py-8 flex-grow">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-semibold text-teal-700 mb-2">โปรแกรมคำนวณสารน้ำ</h1>
+            <p class="text-gray-600">IV Fluid Adjuster - คำนวณการผสมสารน้ำความเข้มข้นสูง</p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6 border-t-4 border-teal-500">
+            <h2 class="text-xl font-medium text-gray-800 mb-4 border-b pb-2">ข้อมูลนำเข้า (Inputs)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ปริมาตรสารน้ำเริ่มต้น (ml)</label>
+                    <input type="number" id="volInitial" value="1000" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 outline-none" min="0">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ความเข้มข้นเริ่มต้น (%)</label>
+                    <input type="number" id="pctInitial" value="5" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 outline-none" min="0">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ความเข้มข้นเป้าหมาย (%)</label>
+                    <input type="number" id="pctTarget" value="10" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" min="0">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ความเข้มข้นสารที่นำมาเติม (%)</label>
+                    <input type="number" id="pctAdditive" value="50" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500 outline-none" min="0">
+                </div>
+            </div>
+        </div>
+
+        <div id="errorBox" class="hide bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded-r-lg" role="alert">
+            <p class="font-bold">เกิดข้อผิดพลาด!</p>
+            <p id="errorText">ข้อความแจ้งเตือน</p>
+        </div>
+
+        <div id="resultBox" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-blue-50 rounded-xl shadow p-6 border border-blue-100 relative overflow-hidden">
+                <div class="absolute top-0 right-0 bg-blue-500 text-white text-xs px-3 py-1 rounded-bl-lg">วิธีที่ 1</div>
+                <h3 class="text-lg font-semibold text-blue-800 mb-3">Replacement (ดูดออกแล้วเติม)</h3>
+                <p class="text-sm text-gray-600 mb-4">ปริมาตรรวมคงที่ เหมาะสำหรับกรณีต้องการสารน้ำปริมาตรเป๊ะ</p>
+                <ul class="space-y-3 text-gray-800">
+                    <li class="flex items-start">
+                        <span class="text-red-500 mr-2">1.</span>
+                        <span>ดูดสารน้ำเดิมออก: <strong id="m1Withdraw" class="text-xl text-blue-700 font-bold">0</strong> ml</span>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-green-500 mr-2">2.</span>
+                        <span>เติมสาร <span class="lblAdditive">50</span>% กลับเข้าไป: <strong id="m1Add" class="text-xl text-blue-700 font-bold">0</strong> ml</span>
+                    </li>
+                </ul>
+                <div class="mt-5 pt-3 border-t border-blue-200">
+                    <p class="text-gray-700 font-medium">ปริมาตรรวมสุทธิ: <strong id="m1Total" class="text-lg">1000</strong> ml</p>
+                </div>
+            </div>
+
+            <div class="bg-emerald-50 rounded-xl shadow p-6 border border-emerald-100 relative overflow-hidden">
+                <div class="absolute top-0 right-0 bg-emerald-500 text-white text-xs px-3 py-1 rounded-bl-lg">วิธีที่ 2</div>
+                <h3 class="text-lg font-semibold text-emerald-800 mb-3">Addition (เติมเพิ่มโดยตรง)</h3>
+                <p class="text-sm text-gray-600 mb-4">ปริมาตรรวมเพิ่มขึ้น ทำได้รวดเร็วและลดขั้นตอนการเตรียม</p>
+                <ul class="space-y-3 text-gray-800">
+                    <li class="flex items-start">
+                        <span class="text-green-500 mr-2">1.</span>
+                        <span>ฉีดสาร <span class="lblAdditive">50</span>% เติมลงไป: <strong id="m2Add" class="text-xl text-emerald-700 font-bold">0</strong> ml</span>
+                    </li>
+                </ul>
+                <div class="mt-5 pt-3 border-t border-emerald-200">
+                    <p class="text-gray-700 font-medium">ปริมาตรรวมสุทธิ: <strong id="m2Total" class="text-lg">1000</strong> ml</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-gray-800 text-gray-400 text-center py-4 text-sm mt-8">
+        &copy; 2026 Designed & Developed by Sujjar Ketngon Sikhiu hospital
+    </footer>
+
+    <script>
+        // ดึง Elements
+        const inputs = document.querySelectorAll('input[type="number"]');
+        const volInitial = document.getElementById('volInitial');
+        const pctInitial = document.getElementById('pctInitial');
+        const pctTarget = document.getElementById('pctTarget');
+        const pctAdditive = document.getElementById('pctAdditive');
+        
+        const errorBox = document.getElementById('errorBox');
+        const errorText = document.getElementById('errorText');
+        const resultBox = document.getElementById('resultBox');
+
+        // ฟังก์ชันปัดเศษทศนิยมไม่เกิน 2 ตำแหน่ง
+        const formatNumber = (num) => Number(Math.round(num + "e+2") + "e-2");
+
+        function calculate() {
+            // รับค่าจาก Input
+            const V = parseFloat(volInitial.value) || 0;
+            const b = parseFloat(pctInitial.value) || 0;
+            const a = parseFloat(pctTarget.value) || 0;
+            const c = parseFloat(pctAdditive.value) || 0;
+
+            // อัปเดต Label สารเติม
+            document.querySelectorAll('.lblAdditive').forEach(el => el.textContent = c);
+
+            // Error Handling
+            if (a <= b) {
+                showError(`ความเข้มข้นเป้าหมาย (${a}%) ต้องมากกว่าความเข้มข้นเริ่มต้น (${b}%)`);
+                return;
+            }
+            if (a >= c) {
+                showError(`ความเข้มข้นเป้าหมาย (${a}%) ต้องน้อยกว่าความเข้มข้นของสารที่นำมาเติม (${c}%)`);
+                return;
+            }
+
+            // ซ่อน Error และแสดง Result
+            errorBox.classList.add('hide');
+            resultBox.classList.remove('hide');
+
+            // --- การคำนวณ Mass Balance ---
+            // แปลง % เป็นทศนิยม
+            const decB = b / 100;
+            const decA = a / 100;
+            const decC = c / 100;
+
+            // วิธีที่ 1: Replacement (x = (Va - Vb) / (c - b))
+            const x1 = (V * decA - V * decB) / (decC - decB);
+            
+            // วิธีที่ 2: Addition (x = (Va - Vb) / (c - a))
+            const x2 = (V * decA - V * decB) / (decC - decA);
+
+            // แสดงผลลัพธ์
+            document.getElementById('m1Withdraw').textContent = formatNumber(x1);
+            document.getElementById('m1Add').textContent = formatNumber(x1);
+            document.getElementById('m1Total').textContent = formatNumber(V);
+
+            document.getElementById('m2Add').textContent = formatNumber(x2);
+            document.getElementById('m2Total').textContent = formatNumber(V + x2);
+        }
+
+        function showError(msg) {
+            errorText.textContent = msg;
+            errorBox.classList.remove('hide');
+            resultBox.classList.add('hide');
+        }
+
+        // จับ Event เมื่อมีการพิมพ์หรือเปลี่ยนค่าให้คำนวณทันที
+        inputs.forEach(input => {
+            input.addEventListener('input', calculate);
+        });
+
+        // คำนวณครั้งแรกเมื่อโหลดหน้าเว็บ
+        calculate();
+    </script>
+</body>
+</html>
